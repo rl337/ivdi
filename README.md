@@ -28,26 +28,45 @@ Starting with **Go**, **Rust**, and **Swift**. Java already has mature DI packag
 | Language | Status    | Path / Notes                  |
 |----------|-----------|-------------------------------|
 | Python   | Reference | [pyiv](https://github.com/rl337/pyiv) — canonical implementation |
-| Go       | Planned   | `go/`                         |
-| Rust     | Planned   | `rust/`                       |
-| Swift    | Planned   | `swift/`                      |
+| Go       | Planned   | `go/` — module `github.com/rl337/ivdi/go` |
+| Rust     | Planned   | `rust/` — crate `ivdi` |
+| Swift    | Planned   | `swift/` — package `IVDI` |
 | Others   | Future    | TypeScript, etc. as needed    |
 
-This repository can serve as either:
+This is a **monorepo**. Each language subdirectory is structured so other projects can depend on it the same way they depend on ordinary published packages (Go modules, Cargo crates, Swift packages).
 
-1. A **monorepo** containing implementations under language-specific directories, or
-2. An **umbrella / documentation hub** that links to separate per-language repositories.
+## Consuming the libraries
 
-## Structure (proposed)
+### Go
+
+```bash
+go get github.com/rl337/ivdi/go@latest
+```
+
+Tags for releases should be prefixed with the directory (e.g. `go/v0.1.0`).
+
+### Rust
+
+```toml
+ivdi = { git = "https://github.com/rl337/ivdi", subdirectory = "rust" }
+```
+
+(Or `ivdi = "0.1"` once published to crates.io.)
+
+### Swift
+
+Use a local path for development, or depend on the repository once a root-level or registry-friendly layout is finalized. See `swift/README.md` for details.
+
+## Structure
 
 ```
 ivdi/
 ├── README.md
 ├── LICENSE
 ├── docs/              # Shared design docs, feature matrix
-├── go/                # Go implementation
-├── rust/              # Rust implementation
-└── swift/             # Swift implementation
+├── go/                # Go module (go.mod)
+├── rust/              # Rust crate (Cargo.toml)
+└── swift/             # Swift package (Package.swift)
 ```
 
 ## Contributing
@@ -56,6 +75,7 @@ ivdi/
 2. Prefer zero or minimal external runtime dependencies where possible.
 3. Include comprehensive tests and documentation.
 4. Aim for API familiarity across languages while respecting language idioms.
+5. Keep each language directory independently consumable as a package.
 
 ## License
 
