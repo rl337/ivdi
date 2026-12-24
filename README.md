@@ -21,16 +21,17 @@ Provide consistent, high-quality dependency injection libraries in multiple lang
 - Minimal runtime dependencies
 - Excellent testability and documentation
 
-## Languages
+## Initial Languages
 
-| Language   | Status       | Repository / Path      | Notes |
-|------------|--------------|------------------------|-------|
-| Python     | Reference    | [pyiv](https://github.com/rl337/pyiv) | Canonical implementation |
-| TypeScript | Planned      | `typescript/` or separate repo | |
-| Go         | Planned      | `go/` or separate repo | |
-| Java       | Planned      | `java/` or separate repo | Closest to Guice inspiration |
-| Rust       | Planned      | `rust/` or separate repo | |
-| ...        |              |                        | |
+Starting with **Go**, **Rust**, and **Swift**. Java already has mature DI packages (Guice, Dagger, Spring, etc.), so it is lower priority.
+
+| Language | Status    | Path / Notes                  |
+|----------|-----------|-------------------------------|
+| Python   | Reference | [pyiv](https://github.com/rl337/pyiv) — canonical implementation |
+| Go       | Planned   | `go/`                         |
+| Rust     | Planned   | `rust/`                       |
+| Swift    | Planned   | `swift/`                      |
+| Others   | Future    | TypeScript, etc. as needed    |
 
 This repository can serve as either:
 
@@ -42,11 +43,11 @@ This repository can serve as either:
 ```
 ivdi/
 ├── README.md
-├── docs/              # Shared design docs, feature matrix, comparison with Guice/etc.
-├── typescript/        # TypeScript / JS implementation
+├── LICENSE
+├── docs/              # Shared design docs, feature matrix
 ├── go/                # Go implementation
-├── java/              # Java implementation
-└── ...
+├── rust/              # Rust implementation
+└── swift/             # Swift implementation
 ```
 
 ## Contributing
