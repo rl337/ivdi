@@ -11,3 +11,21 @@ Status: Planned
 - Qualified keys
 - Minimal dependencies
 - Strong test doubles support
+
+## Usage as a dependency
+
+### From git (monorepo)
+
+```toml
+[dependencies]
+ivdi = { git = "https://github.com/rl337/ivdi", subdirectory = "rust" }
+```
+
+### From crates.io (once published)
+
+```toml
+[dependencies]
+ivdi = "0.1"
+```
+
+The crate name is `ivdi`.
