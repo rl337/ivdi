@@ -1,0 +1,11 @@
+[package]
+name = "ivdi"
+version = "0.1.0"
+edition = "2021"
+description = "Guice-style dependency injection for Rust, aiming for feature parity with pyiv"
+license = "MIT"
+repository = "https://github.com/rl337/ivdi"
+homepage = "https://github.com/rl337/ivdi"
+readme = "README.md"
+
+[dependencies]
