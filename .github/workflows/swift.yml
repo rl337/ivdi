@@ -1,0 +1,27 @@
+name: Swift
+
+on:
+  push:
+    branches: [main]
+    paths: ["Package.swift", "swift/**", ".github/workflows/swift.yml"]
+  pull_request:
+    paths: ["Package.swift", "swift/**", ".github/workflows/swift.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    # The official Swift image, so this does not depend on which Ubuntu "latest" is.
+    runs-on: ubuntu-latest
+    container: swift:6.0
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test

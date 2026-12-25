@@ -41,11 +41,6 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Setup Swift
-        uses: swift-actions/setup-swift@v2
-        with:
-          swift-version: "5.9"
-
       - name: Run documentation tests
         run: |
           set -euo pipefail
@@ -53,8 +48,7 @@ jobs:
           (cd go && go test -count=1 -run 'Example' ./...) || true
           # Rust doctests
           (cd rust && cargo test --doc) || true
-          # Swift (tests will be added as the package grows)
-          (cd swift && swift test) || true
+          # Swift is tested in swift.yml (Linux container and macOS)
 
       - name: Build Go docs
         run: |

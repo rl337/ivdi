@@ -1,67 +1,143 @@
-/// Guice-style dependency injection for Swift.
-///
-/// ## What Problem Does This Solve?
-///
-/// Applications that construct their own object graphs become hard to test
-/// and hard to reconfigure. IVDI lets you register abstractions to
-/// implementations once and resolve them by type.
-///
-/// ## Real-World Use Cases
-///
-/// - Swap a real database client for an in-memory double in tests.
-/// - Share a single logger across an injector.
-/// - Build different object graphs for different environments.
-///
-/// ## Examples
-///
-/// ```swift
-/// let inj = Injector(bindings: ["Database": "postgres"])
-/// print(try inj.inject("Database"))
-/// // Prints: postgres
-/// ```
-public struct Injector {
-    private let bindings: [String: String]
+import Foundation
 
-    /// Creates an injector with the given bindings.
-    ///
-    /// ## Why this exists
-    ///
-    /// Provides a simple construction path for tests and small applications
-    /// before a full Config/Binder surface is added.
-    ///
-    /// - Parameter bindings: Map of type name to concrete value.
-    public init(bindings: [String: String]) {
-        self.bindings = bindings
-    }
-
-    /// Returns the value registered for the given type name.
-    ///
-    /// ## Why this exists
-    ///
-    /// The primary resolution API. Call sites depend on abstractions; the
-    /// injector supplies the concrete value.
-    ///
-    /// - Parameter typeName: The abstraction to resolve.
-    /// - Returns: The registered concrete value.
-    /// - Throws: If no binding exists for the requested type.
-    ///
-    /// ## Examples
-    ///
-    /// ```swift
-    /// let inj = Injector(bindings: ["Logger": "file"])
-    /// print(try inj.inject("Logger"))
-    /// // Prints: file
-    /// ```
-    public func inject(_ typeName: String) throws -> String {
-        guard let value = bindings[typeName] else {
-            throw InjectorError.noBinding(typeName)
-        }
-        return value
-    }
+/// How eagerly an injector builds its singletons.
+///
+/// ## Why this exists
+///
+/// A missing binding or a cycle is cheapest to find at launch, not when a player taps a button.
+/// `production` builds every singleton up front so a broken graph fails at start.
+public enum Stage {
+    /// Build objects on first use.
+    case development
+    /// Build every singleton when the injector is made.
+    case production
 }
 
-/// Errors produced by an ``Injector``.
-public enum InjectorError: Error, Equatable {
-    /// No binding was registered for the requested type.
-    case noBinding(String)
+/// Builds an ``Injector`` from a ``Config``.
+///
+/// ## Example
+///
+/// ```swift
+/// let config = Config()
+/// config.register(String.self) { _ in "hello" }
+/// let inj = try getInjector(config)
+/// assert(try inj.inject(String.self) == "hello")
+/// ```
+///
+/// - Throws: In the `production` stage, the first error met while building singletons.
+public func getInjector(_ config: Config, stage: Stage = .development) throws -> Injector {
+    let injector = Injector(config: config)
+    if stage == .production { try injector.createSingletons() }
+    return injector
+}
+
+/// Guice-style dependency injection for Swift: asks the config's factories for objects.
+///
+/// ## What
+///
+/// ``Injector`` resolves a request for a type (and optional tags) to an object, building what it
+/// needs along the way, sharing singletons, and reporting missing bindings and cycles by name.
+///
+/// ## Why this exists
+///
+/// Code that builds its own collaborators cannot be tested without them, or run with different
+/// ones. Asking an injector means the caller names only the abstraction it needs.
+///
+/// ## Matching
+///
+/// A request with tags finds the exact binding if there is one. Otherwise it picks the binding
+/// whose tags are the largest subset of the request's tags, so `["prod", "eu"]` can be answered
+/// by a binding tagged `["prod"]`. An untagged binding is the fallback for everything. Equally
+/// good matches throw ``InjectorError/ambiguous(_:candidates:)``.
+///
+/// ## Threading
+///
+/// An injector may be used from any thread. Singleton creation is serialised.
+///
+/// ## Example
+///
+/// ```swift
+/// let config = Config()
+/// config.register(String.self, tags: ["greeting"]) { _ in "hello" }
+/// config.register(String.self) { _ in "plain" }
+/// let inj = try getInjector(config)
+/// assert(try inj.inject(String.self, tags: ["greeting", "extra"]) == "hello")
+/// assert(try inj.inject(String.self) == "plain")
+/// ```
+public final class Injector: @unchecked Sendable {
+    private let bindings: [Key: Config.Binding]
+    private var singletons: [Key: Any] = [:]
+    private var resolving: [Key] = []
+    private let lock = NSRecursiveLock()
+
+    init(config: Config) {
+        self.bindings = config.bindings
+    }
+
+    /// Returns an object for `type`, qualified by `tags`.
+    ///
+    /// - Throws: ``InjectorError`` when nothing matches, matches are ambiguous, a cycle is found,
+    ///   or a factory returns the wrong type. Errors thrown by factories pass through unchanged.
+    public func inject<T>(_ type: T.Type = T.self, tags: Set<String> = []) throws -> T {
+        let requested = Key(type, tags: tags)
+        lock.lock(); defer { lock.unlock() }
+        let binding = try find(requested)
+        let value = try make(binding)
+        guard let typed = value as? T else {
+            throw InjectorError.typeMismatch(requested, got: String(describing: Swift.type(of: value)))
+        }
+        return typed
+    }
+
+    /// Like ``inject(_:tags:)`` but returns nil when there is no binding at all.
+    /// Other errors (cycles, ambiguity, factory failures) still throw.
+    public func injectIfBound<T>(_ type: T.Type = T.self, tags: Set<String> = []) throws -> T? {
+        do { return try inject(type, tags: tags) } catch InjectorError.noBinding { return nil }
+    }
+
+    /// Whether a request for `type` and `tags` would find a binding.
+    public func canInject<T>(_ type: T.Type, tags: Set<String> = []) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        return (try? find(Key(type, tags: tags))) != nil
+    }
+
+    // MARK: internals
+
+    func createSingletons() throws {
+        lock.lock(); defer { lock.unlock() }
+        // Sorted so the first error is the same on every run.
+        for binding in bindings.values.sorted(by: { $0.key.description < $1.key.description }) {
+            if case .singleton = binding.scope { _ = try make(binding) }
+        }
+    }
+
+    private func find(_ requested: Key) throws -> Config.Binding {
+        if let exact = bindings[requested] { return exact }
+        let sameType = bindings.values.filter { $0.key.identifier == requested.identifier && $0.key.tags.isSubset(of: requested.tags) }
+        guard let best = sameType.map({ $0.key.tags.count }).max() else { throw InjectorError.noBinding(requested) }
+        let top = sameType.filter { $0.key.tags.count == best }
+        if top.count > 1 { throw InjectorError.ambiguous(requested, candidates: top.map(\.key).sorted { $0.description < $1.description }) }
+        return top[0]
+    }
+
+    private func make(_ binding: Config.Binding) throws -> Any {
+        let key = binding.key
+        if let at = resolving.firstIndex(of: key) { throw InjectorError.cycle(Array(resolving[at...]) + [key]) }
+        let build: () throws -> Any = { [self] in
+            resolving.append(key)
+            defer { resolving.removeLast() }
+            return try binding.factory(self)
+        }
+        switch binding.scope {
+        case .transient:
+            return try build()
+        case .singleton:
+            if let have = singletons[key] { return have }
+            let made = try build()
+            singletons[key] = made
+            return made
+        case .custom(let provider):
+            return try provider.instance(for: key, create: build)
+        }
+    }
 }
