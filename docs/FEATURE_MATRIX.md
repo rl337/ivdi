@@ -12,6 +12,7 @@ pyiv is the reference. Status for Swift is checked against the tests in `swift/T
 | Singleton per injector | yes | done | - | - |
 | Process-wide singleton | yes | not yet | - | - |
 | Custom scope | yes | done (`ScopeProvider`) | - | - |
+| Lazy singleton (built on first request even in production) | n/a | done (`Scope.lazySingleton`) | - | - |
 | Tagged keys, nearest-match inject | yes | done | - | - |
 | Annotated constructor parameters | yes | no Swift equivalent | - | - |
 | Modules (`install`) | yes | done | - | - |
@@ -26,5 +27,8 @@ pyiv is the reference. Status for Swift is checked against the tests in `swift/T
 | Doubles: files | yes | done (`FileStore` with `exists`/`list(prefix:)`; `MemoryFileStore`, `DirectoryFileStore`) | - | - |
 | Doubles: console | yes | done (`Console`, `StandardConsole`, `MemoryConsole`) | - | - |
 | Doubles: key-value settings | n/a | done (`KeyValueStore`, `MemoryKeyValueStore`, `UserDefaults` conforms) | - | - |
-| Stdlib wiring modules | n/a | done (`MemoryStdlib(seed:)`, `SystemStdlib(directory:defaults:)`) | - | - |
+| Stdlib wiring modules | n/a | done (`MemoryStdlib(seed:start:time:generator:)`, `SystemStdlib(directory:defaults:)`) | - | - |
+| Doubles: delayed work | n/a | done (`Scheduler`: `schedule(after:repeating:)`, `sleep(for:)`; `SystemScheduler`, `ManualScheduler` on a `ManualTime`) | - | - |
+| Service bundle | n/a | done (`Services`: `init(injector:)`, `.memory(...)`, `.system(...)`) | - | - |
+| Portable `ObservableObject` / `@Published` | n/a | done (Combine re-exported where it exists, stand-ins elsewhere) | - | - |
 | Doubles: log, process | yes | not yet | - | - |

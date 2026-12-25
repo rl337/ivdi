@@ -152,4 +152,24 @@ final class InjectorTests: XCTestCase {
         DispatchQueue.concurrentPerform(iterations: 64) { _ in _ = try? inj.inject(Counter.self) }
         XCTAssertEqual(built, 1)
     }
+
+    func testLazySingletonIsSharedButNotBuiltAtProductionStart() throws {
+        final class Slow { static var built = 0; init() { Slow.built += 1 } }
+        Slow.built = 0
+        let config = Config()
+        config.register(Slow.self, scope: .lazySingleton) { _ in Slow() }
+        let inj = try getInjector(config, stage: .production)
+        XCTAssertEqual(Slow.built, 0, "nothing is built until it is asked for")
+        XCTAssertTrue(try inj.inject(Slow.self) === inj.inject(Slow.self))
+        XCTAssertEqual(Slow.built, 1)
+        XCTAssertFalse(try getInjector(config).inject(Slow.self) === inj.inject(Slow.self), "one per injector")
+    }
+
+    func testBrokenLazySingletonFailsOnRequestNotAtStart() throws {
+        struct Boom: Error {}
+        let config = Config()
+        config.register(Int.self, scope: .lazySingleton) { _ in throw Boom() }
+        let inj = try getInjector(config, stage: .production)
+        XCTAssertThrowsError(try inj.inject(Int.self))
+    }
 }

@@ -21,8 +21,11 @@
 public enum Scope {
     /// A new object for every request.
     case transient
-    /// One object per injector, created on first use.
+    /// One object per injector. The `production` stage builds it when the injector is made, so a broken graph fails at start.
     case singleton
+    /// One object per injector, built the first time it is asked for, even in the `production` stage.
+    /// Use it for a service that some programs never ask for or cannot always build.
+    case lazySingleton
     /// An object whose lifetime a ``ScopeProvider`` decides (a request, a session, a window).
     case custom(ScopeProvider)
 }

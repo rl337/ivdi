@@ -5,12 +5,13 @@ import IVDI
 ///
 /// ## What
 ///
-/// A ``Module`` that registers an in-memory ``TimeSource`` (``ManualTime``), ``KeyValueStore``,
-/// ``FileStore`` and ``Console``, plus a seeded ``SharedRandom``, each as a per-injector singleton.
+/// A ``Module`` that registers an in-memory ``TimeSource`` (``ManualTime``), a ``Scheduler``
+/// (``ManualScheduler`` on that clock), ``KeyValueStore``, ``FileStore`` and ``Console``, plus a seeded
+/// ``SharedRandom``, each as a per-injector singleton.
 ///
 /// ## Why this exists
 ///
-/// Every test and every headless run wants the same five things, wired the same way. Install this
+/// Every test and every headless run wants the same six things, wired the same way. Install this
 /// module instead of repeating the wiring, then override only what the test cares about (a later
 /// `register` wins, so `Config.copy()` plus one `register` replaces a single service).
 ///
@@ -28,17 +29,51 @@ import IVDI
 public struct MemoryStdlib: Module {
     /// The seed for the shared random stream.
     public let seed: UInt64
+    /// Where the default ``ManualTime`` starts.
+    public let start: Date
+    /// A clock to bind instead of a fresh ``ManualTime``, for a game's own clock type.
+    public let time: (any TimeSource)?
+    /// A generator to feed the shared random stream instead of ``SeededRandom``, for a test's own sequence.
+    public let generator: (any RandomNumberGenerator)?
 
     /// Creates the module. The same `seed` gives the same random numbers on every run.
-    public init(seed: UInt64 = 1) { self.seed = seed }
+    /// Pass `time` or `generator` to replace one default and keep the rest.
+    public init(seed: UInt64 = 1,
+                start: Date = Date(timeIntervalSince1970: 1_700_000_000),
+                time: (any TimeSource)? = nil,
+                generator: (any RandomNumberGenerator)? = nil) {
+        self.seed = seed
+        self.start = start
+        self.time = time
+        self.generator = generator
+    }
 
     public func configure(_ config: Config) {
-        config.register((any TimeSource).self, scope: .singleton) { _ in ManualTime(Date(timeIntervalSince1970: 1_700_000_000)) }
+        let start = self.start, seed = self.seed, generator = self.generator
+        // The scheduler runs on the manual clock, so it is bound only when the clock is a ManualTime.
+        // A game that brings its own clock type binds its own scheduler.
+        if let time = self.time {
+            config.register((any TimeSource).self, instance: time)
+            if let manual = time as? ManualTime {
+                config.register((any Scheduler).self, instance: ManualScheduler(time: manual))
+            }
+        } else {
+            config.register((any TimeSource).self, scope: .singleton) { _ in ManualTime(start) }
+            // Lazy, so a game that replaces the clock with its own type and never asks for a scheduler
+            // still starts in the production stage.
+            config.register((any Scheduler).self, scope: .lazySingleton) { injector in
+                guard let manual = try injector.inject((any TimeSource).self) as? ManualTime else {
+                    throw InjectorError.noBinding(Key((any Scheduler).self))
+                }
+                return ManualScheduler(time: manual)
+            }
+        }
         config.register((any KeyValueStore).self, scope: .singleton) { _ in MemoryKeyValueStore() }
         config.register((any FileStore).self, scope: .singleton) { _ in MemoryFileStore() }
         config.register((any Console).self, scope: .singleton) { _ in MemoryConsole() }
-        let seed = self.seed
-        config.register(SharedRandom.self, scope: .singleton) { _ in SharedRandom(SeededRandom(seed: seed)) }
+        config.register(SharedRandom.self, scope: .singleton) { _ in
+            SharedRandom(generator ?? SeededRandom(seed: seed))
+        }
     }
 }
 
@@ -47,7 +82,7 @@ public struct MemoryStdlib: Module {
 /// ## What
 ///
 /// A ``Module`` that registers ``SystemTime``, a `UserDefaults` ``KeyValueStore``, a
-/// ``DirectoryFileStore`` under `directory`, ``StandardConsole``, and a system-seeded ``SharedRandom``.
+/// ``DirectoryFileStore`` under `directory`, ``StandardConsole``, a ``SystemScheduler`` on the main queue, and a system-seeded ``SharedRandom``.
 ///
 /// ## Why this exists
 ///
@@ -81,6 +116,7 @@ public struct SystemStdlib: Module {
         config.register((any KeyValueStore).self, instance: defaults)
         config.register((any FileStore).self, scope: .singleton) { _ in try DirectoryFileStore(directory: directory) }
         config.register((any Console).self, scope: .singleton) { _ in StandardConsole() }
+        config.register((any Scheduler).self, scope: .singleton) { _ in SystemScheduler() }
         config.register(SharedRandom.self, scope: .singleton) { _ in SharedRandom() }
     }
 }
