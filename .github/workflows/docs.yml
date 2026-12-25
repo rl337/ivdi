@@ -121,6 +121,8 @@ jobs:
           path: site
 
   deploy:
+    # Pull requests build the docs but do not publish them: the github-pages environment only deploys from main.
+    if: github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
