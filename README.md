@@ -7,6 +7,7 @@ Central location for dependency injection libraries across languages, aiming for
 - **pyiv docs**: https://rl337.org/pyiv/
 - **pyiv on PyPI**: https://pypi.org/project/pyiv/
 - **pyiv GitHub**: https://github.com/rl337/pyiv
+- **ivdi docs**: https://rl337.github.io/ivdi/
 
 ## Goal
 
@@ -28,12 +29,23 @@ Starting with **Go**, **Rust**, and **Swift**. Java already has mature DI packag
 | Language | Status    | Path / Notes                  |
 |----------|-----------|-------------------------------|
 | Python   | Reference | [pyiv](https://github.com/rl337/pyiv) — canonical implementation |
-| Go       | Planned   | `go/` — module `github.com/rl337/ivdi/go` |
-| Rust     | Planned   | `rust/` — crate `ivdi` |
-| Swift    | Planned   | `swift/` — package `IVDI` |
+| Go       | In progress | `go/` — module `github.com/rl337/ivdi/go` |
+| Rust     | In progress | `rust/` — crate `ivdi` |
+| Swift    | In progress | `swift/` — package `IVDI` |
 | Others   | Future    | TypeScript, etc. as needed    |
 
 This is a **monorepo**. Each language subdirectory is structured so other projects can depend on it the same way they depend on ordinary published packages (Go modules, Cargo crates, Swift packages).
+
+## Documentation
+
+All languages follow the same documentation bar as pyiv:
+
+- Doc comments are the source of truth.
+- Every public type has **What**, **Why this exists**, and a **runnable example**.
+- Examples are executed as tests in CI (Go `Example` functions, Rust doctests, Swift DocC + tests).
+- Generated sites are published to GitHub Pages.
+
+See [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md) for the full standards.
 
 ## Consuming the libraries
 
@@ -63,7 +75,7 @@ Use a local path for development, or depend on the repository once a root-level 
 ivdi/
 ├── README.md
 ├── LICENSE
-├── docs/              # Shared design docs, feature matrix
+├── docs/              # Shared design docs + documentation standards
 ├── go/                # Go module (go.mod)
 ├── rust/              # Rust crate (Cargo.toml)
 └── swift/             # Swift package (Package.swift)
@@ -73,7 +85,7 @@ ivdi/
 
 1. Align with pyiv's design decisions (see the user guide and source).
 2. Prefer zero or minimal external runtime dependencies where possible.
-3. Include comprehensive tests and documentation.
+3. Include comprehensive tests and documentation that meet the bar in `docs/DOCUMENTATION.md`.
 4. Aim for API familiarity across languages while respecting language idioms.
 5. Keep each language directory independently consumable as a package.
 
