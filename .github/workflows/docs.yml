@@ -53,8 +53,8 @@ jobs:
           (cd go && go test -count=1 -run 'Example' ./...) || true
           # Rust doctests
           (cd rust && cargo test --doc) || true
-          # Swift (tests will be added as the package grows)
-          (cd swift && swift test) || true
+          # Swift (the package manifest is at the repository root; strict, see also swift.yml)
+          swift test
 
       - name: Build Go docs
         run: |

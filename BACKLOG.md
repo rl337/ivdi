@@ -15,6 +15,10 @@ A build agent should work top-to-bottom. Each item should leave the tree in a st
 - [ ] **Enable GitHub Pages**  
   Confirm the Pages source is set to GitHub Actions so the docs site publishes.
 
+## Swift status
+
+Swift core is done (Config, Injector, Scope incl. custom, tagged keys with nearest match, Module, copy overlay, errors, production stage, IVDIStdlib doubles for time, randomness and files). Not done for Swift: fluent binder syntax, multibinders (collections), private modules and child injectors, Annotated parameters (no Swift equivalent without macros), stdlib doubles for console, log and process, DocC archive in the Pages site.
+
 ## P1 — Core DI surface (per language)
 
 Repeat for **Go**, **Rust**, and **Swift**. Each public type must have What / Why / runnable example that is executed as a test.

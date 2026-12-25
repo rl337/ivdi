@@ -1,0 +1,29 @@
+name: Swift
+
+on:
+  push:
+    branches: [main]
+    paths: ["Package.swift", "swift/**", ".github/workflows/swift.yml"]
+  pull_request:
+    paths: ["Package.swift", "swift/**", ".github/workflows/swift.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Swift
+        if: runner.os == 'Linux'
+        uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "5.9"
+      - name: Test
+        run: swift test
