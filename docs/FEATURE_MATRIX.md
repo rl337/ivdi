@@ -21,7 +21,10 @@ pyiv is the reference. Status for Swift is checked against the tests in `swift/T
 | Reflection discovery (`register_module`) | yes | not possible | - | - |
 | Multibinders (collections) | partial | not yet | - | - |
 | Child injectors / private modules | partial | not yet | - | - |
-| Doubles: time | yes | done (`TimeSource`) | - | - |
-| Doubles: randomness | n/a | done (`RandomSource`) | - | - |
-| Doubles: files | yes | done (`FileStore`, simple blobs) | - | - |
-| Doubles: console, log, process | yes | not yet | - | - |
+| Doubles: time | yes | done (`TimeSource`: `now` and `monotonic`; `SystemTime`, `ManualTime` with `set`) | - | - |
+| Doubles: randomness | n/a | done (`RandomSource`, `SeededRandom`, `nextUnit`/`next(in:)`, `SharedRandom` for one shared stream) | - | - |
+| Doubles: files | yes | done (`FileStore` with `exists`/`list(prefix:)`; `MemoryFileStore`, `DirectoryFileStore`) | - | - |
+| Doubles: console | yes | done (`Console`, `StandardConsole`, `MemoryConsole`) | - | - |
+| Doubles: key-value settings | n/a | done (`KeyValueStore`, `MemoryKeyValueStore`, `UserDefaults` conforms) | - | - |
+| Stdlib wiring modules | n/a | done (`MemoryStdlib(seed:)`, `SystemStdlib(directory:defaults:)`) | - | - |
+| Doubles: log, process | yes | not yet | - | - |
