@@ -7,7 +7,7 @@ Status: core in place (Config, Injector, scopes, tagged keys, modules, errors, p
 The package manifest is `Package.swift` at the **repository root**, so SwiftPM can depend on it by URL. The sources are here:
 
 - `Sources/IVDI` the injector
-- `Sources/IVDIStdlib` injectable doubles: `TimeSource` (`SystemTime`, `ManualTime`), `RandomSource` (`SystemRandom`, `SeededRandom`), `FileStore` (`MemoryFileStore`, `DirectoryFileStore`)
+- `Sources/IVDIStdlib` injectable doubles: `TimeSource` (`SystemTime`, `ManualTime`), `RandomSource` (`SystemRandom`, `SeededRandom`, `SharedRandom`), `FileStore` (`MemoryFileStore`, `DirectoryFileStore`), `KeyValueStore` (`MemoryKeyValueStore`, `UserDefaults`), `Console` (`StandardConsole`, `MemoryConsole`), and the wiring modules `MemoryStdlib` and `SystemStdlib`
 - `Tests/` XCTest; the examples in the doc comments are mirrored there
 
 ## Use it
