@@ -131,7 +131,7 @@ public final class Injector: @unchecked Sendable {
         switch binding.scope {
         case .transient:
             return try build()
-        case .singleton:
+        case .singleton, .lazySingleton:
             if let have = singletons[key] { return have }
             let made = try build()
             singletons[key] = made
